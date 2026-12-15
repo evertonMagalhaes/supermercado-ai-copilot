@@ -3,11 +3,13 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-    "scripts": {
+      "scripts": {
     "start": "node src/server.ts",
     "agent": "node src/agent.ts",
+    "import:ean": "node src/scripts/importEanCsv.ts",
     "test": "node --test"
   },
+
 
   "keywords": [],
   "type": "module",

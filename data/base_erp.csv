@@ -1,0 +1,4 @@
+ean;sku;nome;categoria_id;custo_unitario;preco_venda;estoque_atual;giro_diario;dias_validade
+7891000100103;LT-005;Iogurte Natural Integral 170g;3;2.40;3.99;140;30;3
+7896005800027;MC-006;Café Torrado e Moído 500g;4;14.50;19.90;45;25;180
+7891149105007;AC-007;Filé de Peito de Frango Bandeja 1kg;1;15.90;22.90;110;20;7
