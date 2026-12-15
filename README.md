@@ -2,6 +2,8 @@
 
 Aplicação Full-Stack de apoio à gestão operacional de supermercados desenvolvida em **TypeScript**, **Node.js** e **SQLite**, combinando regras determinísticas de varejo, API REST e um agente de IA com *Tool Calling* para prevenção de quebras, controle de ruptura e proteção de margem.
 
+![Painel Operacional Supermercado AI Copilot](docs/dashboard.png)
+
 ## Problema de Negócio Resolvido
 
 No varejo alimentar, decisões rápidas sem validação financeira geram dois prejuízos diretos: **quebra por vencimento** (perecíveis parados no estoque) e **ruptura de gôndola** (falta de produtos de alto giro).
@@ -16,13 +18,15 @@ Este projeto separa o papel da IA do papel da engenharia de software:
 - **Detecção de Ruptura e Sugestão de Compras:** Monitora dias de cobertura restantes por SKU e calcula pedidos de reposição com margem de segurança.
 - **Visão Financeira por Departamento:** Consolida capital imobilizado e potencial de venda usando agregações SQL (`GROUP BY`).
 - **Guardrail de Margem no Banco de Dados:** Impede que promoções abaixo da margem mínima da seção sejam gravadas no SQLite; alterações válidas atualizam o produto (`UPDATE`) e registram trilha de auditoria (`INSERT` em `historico_acoes`).
-- **Painel Web + API REST:** Dashboard em tempo real conectado à API local para visualização de alertas e interação direta com o Copiloto.
+- **Painel Web + API REST:** Dashboard em tempo real conectado à API local para visualização de alertas, histórico de auditoria e interação direta com o Copiloto.
 
 ## Arquitetura do Projeto
 
 ```text
 supermercado-ai-copilot/
 ├── data/                         # Banco SQLite gerado localmente (supermercado.db)
+├── docs/
+│   └── dashboard.png             # Captura de tela do painel operacional
 ├── public/
 │   └── index.html                # Dashboard web (HTML/CSS/JS consumindo a API via fetch)
 ├── src/
@@ -36,7 +40,7 @@ supermercado-ai-copilot/
 │   └── server.ts                 # Servidor HTTP nativo (API REST + entrega do dashboard)
 ├── tests/
 │   └── retail.test.ts            # Testes automatizados de domínio e integração SQL
-├── .env                          # Variáveis de ambiente (não versionado)
+├── .env.example                  # Modelo de variáveis de ambiente
 ├── package.json
 └── tsconfig.json
 ```
@@ -65,6 +69,7 @@ O banco utiliza 3 tabelas com integridade referencial via chaves estrangeiras (`
 | `GET` | `/api/produtos` | Lista produtos com regras da seção via `INNER JOIN` |
 | `GET` | `/api/departamentos` | Resumo financeiro consolidado por seção via `GROUP BY` |
 | `GET` | `/api/alertas` | Auditoria consolidada de risco de quebra e pedidos de reposição |
+| `GET` | `/api/historico` | Histórico de auditoria com `INNER JOIN` entre ações e produtos |
 | `POST` | `/api/copiloto` | Envia uma pergunta em JSON (`{"pergunta": "..."}`) ao agente de IA |
 
 ## Como Executar Localmente
@@ -83,10 +88,11 @@ npm install
 
 ### 2. Configure o ambiente
 
-Crie um arquivo `.env` na raiz do projeto:
+Crie um arquivo `.env` na raiz do projeto (baseado no `.env.example`):
 
 ```env
 OPENROUTER_API_KEY=sua_chave_openrouter_aqui
+PORT=3000
 ```
 
 ### 3. Execute os testes automatizados
@@ -105,6 +111,6 @@ Acesse **`http://localhost:3000`** no navegador. *(Opcional: para rodar apenas o
 
 ## Próximas Evoluções
 
-- Exposição da rota `GET /api/historico` e exibição da tabela de auditoria no dashboard.
+- Importador de catálogo por código de barras (EAN-13) via CSV com `UPSERT` e integração com ERP externo.
 - Validação de payloads da API com Zod.
 - Empacotamento com Docker para deploy padronizado.
