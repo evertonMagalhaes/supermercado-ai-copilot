@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Supermercado AI Copilot</title>
+    <style>
+      :root {
+        --bg: #0f172a;
+        --card: #1e293b;
+        --border: #334155;
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --green: #22c55e;
+        --amber: #f59e0b;
+        --red: #ef4444;
+        --blue: #38bdf8;
+      }
+      * {
+        box-sizing: border-box;
+        font-family: "Segoe UI", system-ui, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        padding: 24px;
+      }
+      .container {
+        max-width: 1150px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 1.6rem;
+      }
+      header span {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .btn {
+        background: var(--blue);
+        color: #0f172a;
+        border: none;
+        padding: 10px 16px;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn:hover {
+        opacity: 0.9;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px;
+      }
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 0.85rem;
+        color: var(--muted);
+        text-transform: uppercase;
+      }
+      .card .value {
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+      .card .sub {
+        font-size: 0.8rem;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+      .section-title {
+        margin: 24px 0 12px;
+        font-size: 1.1rem;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        background: var(--card);
+        border-radius: 12px;
+        overflow: hidden;
+      }
+      th,
+      td {
+        padding: 12px 14px;
+        text-align: left;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.92rem;
+      }
+      th {
+        background: #162032;
+        color: var(--muted);
+        font-weight: 600;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+      }
+      tr:last-child td {
+        border-bottom: none;
+      }
+      .badge {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        display: inline-block;
+      }
+      .badge-ok {
+        background: rgba(34, 197, 94, 0.15);
+        color: var(--green);
+      }
+      .badge-warn {
+        background: rgba(245, 158, 11, 0.15);
+        color: var(--amber);
+      }
+      .badge-danger {
+        background: rgba(239, 68, 68, 0.15);
+        color: var(--red);
+      }
+      .copilot-box {
+        margin-top: 24px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .copilot-form {
+        display: flex;
+        gap: 10px;
+      }
+      .copilot-form input {
+        flex: 1;
+        background: var(--bg);
+        border: 1px solid var(--border);
+        color: var(--text);
+        padding: 12px 14px;
+        border-radius: 8px;
+        font-size: 0.95rem;
+      }
+      .copilot-reply {
+        margin-top: 14px;
+        padding: 14px;
+        background: var(--bg);
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        white-space: pre-wrap;
+        line-height: 1.5;
+        font-size: 0.92rem;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>Supermercado AI Copilot</h1>
+          <span
+            >Painel Operacional conectado em tempo real ao SQLite + API
+            REST</span
+          >
+        </div>
+        <button class="btn" onclick="carregarDados()">Atualizar Dados</button>
+      </header>
+
+      <div class="grid" id="cards-departamentos"></div>
+
+      <h2 class="section-title">Estoque, Validade e Margem por SKU</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>SKU</th>
+            <th>Produto</th>
+            <th>Seção</th>
+            <th>Custo</th>
+            <th>Venda</th>
+            <th>Estoque</th>
+            <th>Giro/Dia</th>
+            <th>Validade</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-produtos"></tbody>
+      </table>
+
+      <div class="copilot-box">
+        <h2 class="section-title" style="margin-top: 0">
+          Copiloto de Loja (IA + SQL)
+        </h2>
+        <form class="copilot-form" onsubmit="perguntarCopiloto(event)">
+          <input
+            id="input-pergunta"
+            type="text"
+            placeholder="Ex: Tente colocar o Morango (HF-002) em promoção por R$ 5,50 ou por R$ 7,30..."
+            required
+          />
+          <button class="btn" type="submit" id="btn-enviar">Enviar</button>
+        </form>
+        <div class="copilot-reply" id="box-resposta"></div>
+      </div>
+
+      <h2 class="section-title">Histórico de Auditoria (SQL)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Data/Hora (UTC)</th>
+            <th>SKU</th>
+            <th>Produto</th>
+            <th>Ação</th>
+            <th>Descrição</th>
+            <th>Impacto Est.</th>
+          </tr>
+        </thead>
+        <tbody id="tabela-historico"></tbody>
+      </table>
+    </div>
+
+    <script>
+      const fmtBrl = (v) =>
+        Number(v).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        });
+
+      async function carregarDados() {
+        const [produtos, departamentos, historico] = await Promise.all([
+          fetch("/api/produtos").then((r) => r.json()),
+          fetch("/api/departamentos").then((r) => r.json()),
+          fetch("/api/historico").then((r) => r.json()),
+        ]);
+
+        document.getElementById("cards-departamentos").innerHTML = departamentos
+          .map(
+            (d) => `
+          <div class="card">
+            <h3>${d.departamento}</h3>
+            <div class="value">${fmtBrl(d.capitalImobilizadoCustoBrl)}</div>
+            <div class="sub">Potencial: ${fmtBrl(d.potencialVendaBrl)} • Margem mín: ${d.margemMinimaPct}%</div>
+          </div>`,
+          )
+          .join("");
+
+        document.getElementById("tabela-produtos").innerHTML = produtos
+          .map((p) => {
+            const diasCobertura = p.estoque_atual / p.giro_diario;
+            let badge = `<span class="badge badge-ok">Saudável</span>`;
+            if (p.estoque_atual > p.giro_diario * p.dias_validade) {
+              badge = `<span class="badge badge-danger">Risco de Quebra</span>`;
+            } else if (diasCobertura < 3) {
+              badge = `<span class="badge badge-warn">Risco de Ruptura (${diasCobertura.toFixed(1)}d)</span>`;
+            }
+
+            return `
+            <tr>
+              <td><strong>${p.sku}</strong></td>
+              <td>${p.nome}</td>
+              <td>${p.categoria_nome}</td>
+              <td>${fmtBrl(p.custo_unitario)}</td>
+              <td><strong>${fmtBrl(p.preco_venda)}</strong></td>
+              <td>${p.estoque_atual}</td>
+              <td>${p.giro_diario}</td>
+              <td>${p.dias_validade} dias</td>
+              <td>${badge}</td>
+            </tr>`;
+          })
+          .join("");
+
+        document.getElementById("tabela-historico").innerHTML =
+          historico.length === 0
+            ? `<tr><td colspan="6" style="color: var(--muted); text-align: center;">Nenhuma ação registrada ainda.</td></tr>`
+            : historico
+                .map(
+                  (h) => `
+            <tr>
+              <td>${h.criado_em}</td>
+              <td><strong>${h.sku}</strong></td>
+              <td>${h.produto_nome}</td>
+              <td><span class="badge badge-ok">${h.tipo_acao}</span></td>
+              <td>${h.descricao}</td>
+              <td>${fmtBrl(h.impacto_financeiro)}</td>
+            </tr>`,
+                )
+                .join("");
+      }
+
+      async function perguntarCopiloto(event) {
+        event.preventDefault();
+        const input = document.getElementById("input-pergunta");
+        const btn = document.getElementById("btn-enviar");
+        const box = document.getElementById("box-resposta");
+
+        btn.disabled = true;
+        btn.textContent = "Analisando...";
+        box.style.display = "block";
+        box.textContent = "Consultando banco SQL e regras de margem...";
+
+        try {
+          const res = await fetch("/api/copiloto", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ pergunta: input.value }),
+          });
+          const data = await res.json();
+          box.textContent = data.resposta || data.error;
+          await carregarDados();
+        } catch (err) {
+          box.textContent = "Erro ao conectar com a API.";
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Enviar";
+        }
+      }
+
+      carregarDados();
+    </script>
+  </body>
+</html>
